@@ -1,3 +1,4 @@
+
 <?php
 
 header('Content-Type: application/json; charset=utf-8');
@@ -8,7 +9,7 @@ require_once __DIR__ . '/../../config/auth.php';
 $user = authenticateUser();
 
 // السماح للـ Admin فقط
-if ($user->role !== 'admin') {
+if (!$user || $user->role !== 'admin') {
     http_response_code(403);
 
     echo json_encode([
@@ -56,28 +57,34 @@ $name = trim($data['name']);
 $description = $data['description'] ?? '';
 $price = $data['price'];
 $stock = (int) $data['stock'];
+$category_id = $data['category_id'] ?? null;
+$is_active = isset($data['is_active']) ? (int) $data['is_active'] : 1;
 
-if ($name === '') {
+if ($name === '' || !in_array($is_active, [0, 1], true)) {
     http_response_code(400);
 
     echo json_encode([
-        'message' => 'Product name cannot be empty'
+        'message' => 'Invalid product name or status'
     ]);
 
     exit;
 }
 
 // إضافة المنتج إلى قاعدة البيانات
-$sql = "INSERT INTO products (name, description, price, stock)
-        VALUES (:name, :description, :price, :stock)";
+$sql = "INSERT INTO products
+        (name, description, category_id, price, stock, is_active)
+        VALUES
+        (:name, :description, :category_id, :price, :stock, :is_active)";
 
 $stmt = $pdo->prepare($sql);
 
 $stmt->execute([
     'name' => $name,
     'description' => $description,
+    'category_id' => $category_id,
     'price' => $price,
-    'stock' => $stock
+    'stock' => $stock,
+    'is_active' => $is_active
 ]);
 
 http_response_code(201);

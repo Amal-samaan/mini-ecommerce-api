@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../../config/database.php';
@@ -9,9 +10,7 @@ $user = authenticateUser();
 
 if ($user->role !== 'admin') {
     http_response_code(403);
-    echo json_encode([
-        "message" => "Access denied. Admin only"
-    ]);
+    echo json_encode(["message" => "Access denied. Admin only"]);
     exit;
 }
 
@@ -23,7 +22,6 @@ if ($method !== 'PUT' && $method !== 'PATCH') {
     exit;
 }
 
-// قراءة رقم المنتج من الرابط
 if (!isset($_GET['id']) || !is_numeric($_GET['id']) || (int) $_GET['id'] <= 0) {
     http_response_code(400);
     echo json_encode(["message" => "Valid product id is required"]);
@@ -40,7 +38,15 @@ if (!is_array($data)) {
     exit;
 }
 
-$allowedFields = ['name', 'description', 'price', 'stock'];
+$allowedFields = [
+    'name',
+    'description',
+    'category_id',
+    'price',
+    'stock',
+    'is_active'
+];
+
 $updates = [];
 $params = [':id' => $id];
 
@@ -57,7 +63,7 @@ if ($method === 'PUT') {
 foreach ($allowedFields as $field) {
     if (array_key_exists($field, $data)) {
 
-        if ($data[$field] === null) {
+        if ($data[$field] === null && $field !== 'category_id') {
             http_response_code(400);
             echo json_encode(["message" => "$field cannot be null"]);
             exit;
@@ -81,6 +87,20 @@ foreach ($allowedFields as $field) {
 
             $params[':description'] = trim($data[$field]);
 
+        } elseif ($field === 'category_id') {
+            if ($data[$field] === null || $data[$field] === '') {
+                $params[':category_id'] = null;
+            } elseif (
+                filter_var($data[$field], FILTER_VALIDATE_INT) === false ||
+                (int) $data[$field] <= 0
+            ) {
+                http_response_code(400);
+                echo json_encode(["message" => "Invalid category id"]);
+                exit;
+            } else {
+                $params[':category_id'] = (int) $data[$field];
+            }
+
         } elseif ($field === 'price') {
             if (!is_numeric($data[$field]) || $data[$field] < 0) {
                 http_response_code(400);
@@ -101,6 +121,15 @@ foreach ($allowedFields as $field) {
             }
 
             $params[':stock'] = (int) $data[$field];
+
+        } elseif ($field === 'is_active') {
+            if (!in_array($data[$field], [0, 1, '0', '1'], true)) {
+                http_response_code(400);
+                echo json_encode(["message" => "is_active must be 0 or 1"]);
+                exit;
+            }
+
+            $params[':is_active'] = (int) $data[$field];
         }
 
         $updates[] = "$field = :$field";
@@ -121,6 +150,17 @@ try {
         http_response_code(404);
         echo json_encode(["message" => "Product not found"]);
         exit;
+    }
+
+    if (isset($params[':category_id']) && $params[':category_id'] !== null) {
+        $categoryCheck = $pdo->prepare("SELECT id FROM categories WHERE id = :category_id");
+        $categoryCheck->execute([':category_id' => $params[':category_id']]);
+
+        if (!$categoryCheck->fetch(PDO::FETCH_ASSOC)) {
+            http_response_code(400);
+            echo json_encode(["message" => "Category not found"]);
+            exit;
+        }
     }
 
     $sql = "UPDATE products SET " . implode(', ', $updates) . " WHERE id = :id";

@@ -22,6 +22,7 @@ try {
     );
 
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    error_log("Connected database: " . $pdo->query("SELECT DATABASE()")->fetchColumn());
 
 } catch (PDOException $e) {
     error_log($e->getMessage());
@@ -30,3 +31,5 @@ try {
         'message' => 'Database connection failed'
     ]));
 }
+
+

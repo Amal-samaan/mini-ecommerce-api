@@ -1,7 +1,6 @@
-
 <?php
 
-header("Content-Type: application/json");
+header("Content-Type: application/json; charset=utf-8");
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../config/auth.php';
@@ -28,9 +27,10 @@ try {
         exit;
     }
 
-    $sql = "SELECT id, user_id, total_price, status, created_at
-            FROM orders
-            WHERE id = :order_id AND user_id = :user_id";
+    // Get order details
+    $sql = "SELECT id, user_id, subtotal, discount, coupon_id, total_price, status, created_at
+        FROM orders
+        WHERE id = :order_id AND user_id = :user_id";
 
     $stmt = $pdo->prepare($sql);
 
@@ -49,15 +49,35 @@ try {
         exit;
     }
 
+    // Get order items
+    $itemsSql = "SELECT 
+                    oi.product_id,
+                    p.name AS product_name,
+                    oi.quantity,
+                    oi.unit_price,
+                    oi.line_total
+                 FROM order_items oi
+                 JOIN products p ON p.id = oi.product_id
+                 WHERE oi.order_id = :order_id";
+
+    $itemsStmt = $pdo->prepare($itemsSql);
+
+    $itemsStmt->execute([
+        ':order_id' => $orderId
+    ]);
+
+    $order['items'] = $itemsStmt->fetchAll(PDO::FETCH_ASSOC);
+
     echo json_encode([
         "message" => "Order retrieved successfully",
         "order" => $order
     ]);
 
 } catch (PDOException $e) {
+    error_log($e->getMessage());
+
     http_response_code(500);
     echo json_encode([
         "message" => "Database error"
     ]);
 }
- 

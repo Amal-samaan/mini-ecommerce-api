@@ -1,8 +1,11 @@
 
+
 <?php
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../config/auth.php';
+
+header("Content-Type: application/json");
 
 $user = authenticateUser();
 
@@ -13,8 +16,6 @@ if ($user->role !== 'admin') {
     ]);
     exit;
 }
-
-header("Content-Type: application/json");
 
 if ($_SERVER['REQUEST_METHOD'] !== 'DELETE') {
     http_response_code(405);
@@ -44,6 +45,20 @@ try {
     if (!$check->fetch(PDO::FETCH_ASSOC)) {
         http_response_code(404);
         echo json_encode(["message" => "Product not found"]);
+        exit;
+    }
+
+    // التحقق من ارتباط المنتج بطلب سابق
+    $orderCheck = $pdo->prepare(
+        "SELECT id FROM order_items WHERE product_id = :id LIMIT 1"
+    );
+    $orderCheck->execute([':id' => $id]);
+
+    if ($orderCheck->fetch(PDO::FETCH_ASSOC)) {
+        http_response_code(409);
+        echo json_encode([
+            "message" => "Cannot delete product because it is used in existing orders"
+        ]);
         exit;
     }
 

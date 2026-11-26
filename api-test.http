@@ -1,3 +1,7 @@
-GET http://localhost:8080/api/orders/details.php?id=4
-Accept: application/json
-Authorization: Bearer YOUR_TOKEN
+PATCH http://localhost/mini-ecommerce-api/api/orders/cancel.php
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJtaW5pLWVjb21tZXJjZS1hcGkiLCJpYXQiOjE3OTU2MjAyNTgsImV4cCI6MTc5NjIyNTA1OCwidXNlcl9pZCI6MSwicm9sZSI6ImFkbWluIn0.qJdzXICrWYTn4pr5SZECxHeVMi9YzPbAJ2Olmg8hHXQ
+Content-Type: application/json
+
+{
+  "order_id": 2
+}

@@ -34,6 +34,25 @@ Add a new product.
 Update product information.
 Delete a product.
 
+Categories
+
+ View all categories.
+ Create a new category (Admin only).
+ Update a category (Admin only).
+ Delete a category (Admin only).
+
+Shopping Cart
+
+View the logged-in user's cart.
+Update product quantities in the cart.
+Delete products from the cart.
+Check product availability and stock.
+
+Coupons
+
+View available coupons.
+Update coupon information as an admin.
+
 Orders
 
 Create a new order.
@@ -42,6 +61,12 @@ View all orders as an admin.
 Update order status as an admin.
 View order details.
 Cancel a pending order.
+Apply coupons when creating orders.
+Calculate subtotal, discount, and total price.
+Validate product stock before creating an order.
+Restore product stock when a pending order is cancelled.
+Track order status changes using order status history.
+Prevent duplicate order creation using Idempotency-Key
 
 How to Run the Project
 
@@ -68,6 +93,14 @@ API Testing:
 
 I used REST Client in VS Code to test the API requests and check the responses.
 
+Additional API Features
+
+Pagination and product filtering.
+Search products.
+Role-based access control for admin operations.
+Database transactions for order operations.
+Order status transition validation.
+
 *API Endpoints
 
 Authentication:
@@ -80,6 +113,23 @@ Products:
 - POST '/api/products/create.php' — Add a new product.
 - PUT / PATCH '/api/products/{id}' — Update product information.
 - DELETE '/api/products/{id}' — Delete a product
+
+Categories:
+
+GET /api/categories/index.php — Get all categories.
+POST /api/admin/categories/create.php — Create a category (Admin only).
+PUT /api/admin/categories/update.php — Update a category (Admin only).
+DELETE /api/admin/categories/delete.php — Delete a category (Admin only).
+
+Shopping Cart:
+GET /api/cart/index.php — View the user's cart.
+PUT /api/cart/update.php — Update cart item quantity.
+DELETE /api/cart/delete.php?product_id={id} — Delete a cart item.
+
+Coupons:
+
+GET /api/admin/coupons/index.php — View coupons.
+PUT /api/admin/coupons/update.php — Update a coupon (Admin only)
 
 Orders:
 POST /api/orders/create.php — Create a new order.

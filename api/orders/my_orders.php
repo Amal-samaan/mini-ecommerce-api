@@ -1,48 +1,59 @@
 
 <?php
 
-header("Content-Type: application/json");
+header("Content-Type: application/json; charset=utf-8");
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../config/auth.php';
+require_once __DIR__ . '/../../config/api_helpers.php';
 
 try {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-        http_response_code(405);
-        echo json_encode([
-            "message" => "Method not allowed"
-        ]);
-        exit;
+        jsonResponse(["message" => "Method not allowed"], 405);
     }
 
-    $user = authenticateUser();
+    $user = requireLogin();
+    $userId = $user->user_id;
 
-   $userId = $user->user_id;
+    $pagination = paginationParams();
 
-    $sql = "SELECT id, total_price, status, created_at
+    $countStmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM orders WHERE user_id = :user_id"
+    );
+
+    $countStmt->execute([':user_id' => $userId]);
+    $total = (int) $countStmt->fetchColumn();
+
+    $sql = "SELECT id, subtotal, discount, coupon_id,
+                   total_price, status, created_at
             FROM orders
             WHERE user_id = :user_id
-            ORDER BY id DESC";
+            ORDER BY id DESC
+            LIMIT :limit OFFSET :offset";
 
     $stmt = $pdo->prepare($sql);
 
-    $stmt->execute([
-        ':user_id' => $userId
-    ]);
+    $stmt->bindValue(':user_id', $userId);
+    $stmt->bindValue(':limit', $pagination['limit'], PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);
+
+    $stmt->execute();
 
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    http_response_code(200);
-
-    echo json_encode([
+    jsonResponse([
         "message" => "Orders retrieved successfully",
-        "orders" => $orders
+        "orders" => $orders,
+        "pagination" => [
+            "page" => $pagination['page'],
+            "limit" => $pagination['limit'],
+            "total" => $total,
+            "total_pages" => (int) ceil($total / $pagination['limit'])
+        ]
     ]);
 
 } catch (PDOException $e) {
-    http_response_code(500);
-
-    echo json_encode([
-        "message" => "Database error"
-    ]);
+    error_log($e->getMessage());
+    jsonResponse(["message" => "Database error"], 500);
 }
+
